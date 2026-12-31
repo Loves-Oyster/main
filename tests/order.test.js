@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import config from '../public/js/config.js';
 import { menu, categories, deals } from '../public/js/menu.js';
-import { countByDay, withFull, priceCart, checkMinimum, pickupDates, nextPorchDay, toUtc, checkCustomer } from '../public/js/order.js';
+import { cashAppLink, countByDay, withFull, priceCart, checkMinimum, pickupDates, nextPorchDay, toUtc, checkCustomer } from '../public/js/order.js';
 import { onRequestPost as pickupPost } from '../functions/api/pickup.js';
 import { squareRequest, onRequestPost } from '../functions/api/checkout.js';
 
@@ -16,7 +16,7 @@ const pickup = { minDays: 7, maxDays: 10, days: [4, 5, 6], times: ['09:00'], clo
 
 test('menu is well formed', () => {
   assert.equal(new Set(menu.map(i => i.id)).size, menu.length, 'two items share an id');
-  for (const i of menu) { assert.match(i.id, /^[a-z0-9-]+$/); assert.ok(i.sizes.length); for (const s of i.sizes) assert.ok(s.price > 0, i.id); assert.ok(categories.includes(i.category), `${i.id}: category is not in the list`); assert.ok(!i.deal || deals.some(d => d.id === i.deal), `${i.id}: unknown deal`); if (config.payments === 'square') assert.ok(i.contains, `${i.id}: add its allergens before taking payment`); }
+  for (const i of menu) { assert.match(i.id, /^[a-z0-9-]+$/); assert.ok(i.sizes.length); for (const s of i.sizes) assert.ok(s.price > 0, i.id); assert.ok(categories.includes(i.category), `${i.id}: category is not in the list`); assert.ok(!i.deal || deals.some(d => d.id === i.deal), `${i.id}: unknown deal`); if (config.payments === 'square' || config.cashApp) assert.ok(i.contains, `${i.id}: add its allergens before taking payment`); }
 });
 test('prices come from the menu, not the browser', () => {
   const c = priceCart([line], m, { taxPercent: 6 });
@@ -122,4 +122,11 @@ test('full days are counted in local time and skipped', () => {
   const c = { pickup: { minDays: 7, maxDays: 10, days: [0, 1, 2, 3, 4, 5, 6], closed: [] } };
   assert.deepEqual(pickupDates(withFull(c, ['2027-01-06']).pickup, tz, now), ['2027-01-07', '2027-01-08', '2027-01-09']);
   assert.deepEqual(pickupDates(withFull(c, ['2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09']).pickup, tz, now), ['2027-01-10']);
+});
+
+test('Cash App links', () => {
+  assert.equal(cashAppLink('$MyBakery', 1350), 'https://cash.app/$MyBakery/13.50');
+  assert.equal(cashAppLink('MyBakery'), 'https://cash.app/$MyBakery');
+  for (const bad of ['', '$', '$a/b', '$a?x=1', 'https://evil.com']) assert.equal(cashAppLink(bad, 100), '');
+  if (config.cashApp) assert.ok(cashAppLink(config.cashApp), 'cashApp in config.js is not a valid $Cashtag');
 });

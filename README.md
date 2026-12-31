@@ -27,6 +27,15 @@ Keep the code in GitHub and let Cloudflare Pages serve it. GitHub's rules do not
 
 Every push to GitHub then updates the site.
 
+## Take Cash App until Square is ready
+
+1. Open a Cash App **Business** account. Cash App's terms keep personal accounts for non-business payments.
+2. Fill in the `contains` line for every item in `menu.js`. Texas requires allergens on the site before you take payment.
+3. Put your $Cashtag in `cashApp` in `config.js`, and your real phone number in `phone`.
+4. Place a test order and check that Cash App opens **your** account with the right amount.
+
+Payments are matched by hand: compare the amount in Cash App with the order text, then text the customer the address. Never confirm from a customer's screenshot. When you switch `payments` to `'square'`, checkout moves to Square, which can also take Cash App Pay.
+
 ## Turn on Square payments
 
 Until you do this, customers copy their order, text it to you and pay at pickup.
@@ -52,7 +61,7 @@ The payment step is `functions/api/checkout.js`. It looks up every price in `men
 ## Before launch
 
 - [ ] Replace the phone, email, hours, policies and story in `config.js`
-- [ ] Fill in every item's `contains` line in `menu.js` from your recipes. `npm test` fails if any are blank once payments are on
+- [ ] Fill in every item's `contains` line in `menu.js` from your recipes. `npm test` fails if any are blank once Square or Cash App is on
 - [ ] Update the page title and description in `public/index.html`
 - [ ] Complete an accredited Texas food handler course
 - [ ] Register with DSHS if you sell anything that needs refrigeration, or want an ID number on labels in place of your home address

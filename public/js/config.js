@@ -14,6 +14,10 @@ export default {
   // 'square' = customers pay online. Finish the Square steps in README.md first.
   payments: 'off',
 
+  // Your Cash App BUSINESS $Cashtag, such as '$YourBakery'. '' turns it off.
+  // Used at checkout while payments is 'off', and on the porch section always.
+  cashApp: '',
+
   phone: '(555) 010-0142',
   email: 'hello@example.com',
   instagram: '',          // full link, or '' to hide
