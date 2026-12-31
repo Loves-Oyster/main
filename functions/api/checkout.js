@@ -2,7 +2,7 @@
 // Re-prices the cart from menu.js, asks Square for a payment page, returns its link.
 // Card details are typed on Square's page and never reach this site.
 import config from '../../public/js/config.js';
-import { menu } from '../../public/js/menu.js';
+import { menu, deals } from '../../public/js/menu.js';
 import { priceCart, checkCustomer, toUtc, OrderError } from '../../public/js/order.js';
 
 const reply = (status, body) => new Response(JSON.stringify(body), {
@@ -10,7 +10,7 @@ const reply = (status, body) => new Response(JSON.stringify(body), {
 });
 
 export function squareRequest(body, origin, locationId, now) {
-  const cart = priceCart(body.cart, menu, config);
+  const cart = priceCart(body.cart, menu, config, deals);
   const who = checkCustomer(body.customer, config, now);
   if (!/^[\w-]{16,64}$/.test(body.requestId || '')) throw new OrderError('Refresh the page and try again.');
   return {
@@ -25,6 +25,7 @@ export function squareRequest(body, origin, locationId, now) {
         ...(i.details.length && { note: i.details.join('; ').slice(0, 500) }),
       })),
       ...(config.taxPercent > 0 && { taxes: [{ uid: 'sales-tax', name: 'Sales tax', percentage: String(config.taxPercent), scope: 'ORDER' }] }),
+      ...(cart.savings.length && { discounts: cart.savings.map(s => ({ uid: 'deal-' + s.id, name: s.name, amount_money: { amount: s.amount, currency: 'USD' }, scope: 'ORDER' })) }),
       fulfillments: [{
         type: 'PICKUP',
         state: 'PROPOSED',

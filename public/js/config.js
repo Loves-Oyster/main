@@ -5,7 +5,7 @@ export default {
   name: "Love's Oyster",
   kind: 'Porch bakery in Celina, Texas',   // small line under the name
   tagline: 'Fresh from our kitchen to the front porch.',
-  intro: 'Small-batch cookies, cinnamon rolls and loaves. Order ahead for pickup, or stop by the porch on the weekend.',
+  intro: 'Fruit-filled danishes, lemon cupcakes, strawberry crunch cakes and banana bread. Order ahead for pickup, or stop by the porch on the weekend.',
 
   // true shows a "sample content" bar across the top. Set to false at launch.
   preview: true,

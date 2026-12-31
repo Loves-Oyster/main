@@ -5,89 +5,103 @@
 // Each item:
 //   id        short name for its link. Lowercase and hyphens. Never reuse one.
 //   photo     'images/cookies.jpg', or '' to show the drawing named in `art`
-//   art       cookie, sandwich, roll, loaf, muffin, brownie, pretzel, box
+//   art       danish-strawberry, danish-sweet-potato, danish-peach, danish-blueberry,
+//             danish-banana, danish-cherry, danish-apple, cupcake, crunch-cake, bread,
+//             cookie, sandwich, roll, muffin, brownie, pretzel, box
+//   contains  allergens from YOUR recipe: wheat, milk, egg, soy, peanuts, tree nuts,
+//             sesame. Left as '', the page tells customers to ask before ordering
+//   deal      optional: the id of a deal below, such as 3 for $10
 //   sizes     at least one, each with a price in dollars
 //   choices   optional: pick-one lists. `add` is the extra cost
 //   ask       optional: a question the customer answers in words
 //   soldOut   true to stop orders without removing the item
 // ─────────────────────────────────────────────────────────────
-export const categories = ['Cookies and brownies', 'Rolls and loaves', 'Dipped treats', 'Party boxes'];
+export const categories = ['Danishes', 'Cakes and cupcakes', 'Banana bread'];
+
+// Mix-and-match deals. Any items with the same `deal` count together,
+// so three different danish flavors still get the price.
+export const deals = [
+  { id: 'danish', name: '3 danishes for $10', note: 'Mix any 3 danishes for $10', qty: 3, price: 10 },
+];
 
 export const menu = [
   {
-    id: 'chocolate-chip-cookies', name: 'Chocolate chip cookies', category: 'Cookies and brownies', featured: true,
-    photo: '', art: 'cookie', tint: 'butter',
-    text: 'Crisp edges, soft middles and dark chocolate in every bite.',
-    contains: 'Wheat, milk, egg, soy',
-    sizes: [{ id: 'half', name: 'Half dozen', price: 14 }, { id: 'dozen', name: 'Dozen', price: 26 }],
-    choices: [{ id: 'finish', name: 'Finish', options: [{ id: 'plain', name: 'Plain' }, { id: 'salt', name: 'Flaky sea salt' }] }],
+    id: 'strawberry-danish', name: 'Strawberry danish', category: 'Danishes', deal: 'danish', featured: true,
+    photo: '', art: 'danish-strawberry', tint: 'sky',
+    text: 'Flaky pastry filled with strawberries and finished with vanilla icing.',
+    contains: '',
+    sizes: [{ id: 'one', name: 'Each', price: 3.5 }],
   },
   {
-    id: 'cinnamon-rolls', name: 'Cinnamon rolls', category: 'Rolls and loaves', featured: true,
-    photo: '', art: 'roll', tint: 'sky',
-    text: 'Soft, tall rolls with brown sugar filling and vanilla glaze.',
-    contains: 'Wheat, milk, egg',
-    sizes: [{ id: 'four', name: 'Pan of 4', price: 18 }, { id: 'twelve', name: 'Pan of 12', price: 46 }],
-    choices: [{ id: 'glaze', name: 'Glaze', options: [{ id: 'on', name: 'Glazed' }, { id: 'side', name: 'Glaze on the side' }] }],
+    id: 'sweet-potato-danish', name: 'Sweet potato danish', category: 'Danishes', deal: 'danish',
+    photo: '', art: 'danish-sweet-potato', tint: 'butter',
+    text: 'Flaky pastry with smooth, spiced sweet potato filling.',
+    contains: '',
+    sizes: [{ id: 'one', name: 'Each', price: 3.5 }],
   },
   {
-    id: 'oatmeal-sandwich-cookies', name: 'Oatmeal sandwich cookies', category: 'Cookies and brownies', featured: true,
-    photo: '', art: 'sandwich', tint: 'rose',
-    text: 'Two chewy oatmeal cookies with vanilla filling between them.',
-    contains: 'Wheat, milk, egg',
-    sizes: [{ id: 'half', name: 'Half dozen', price: 24 }, { id: 'dozen', name: 'Dozen', price: 44 }],
+    id: 'peach-danish', name: 'Peach danish', category: 'Danishes', deal: 'danish',
+    photo: '', art: 'danish-peach', tint: 'rose',
+    text: 'Flaky pastry filled with sliced peaches and finished with vanilla icing.',
+    contains: '',
+    sizes: [{ id: 'one', name: 'Each', price: 3.5 }],
   },
   {
-    id: 'dipped-pretzel-rods', name: 'Dipped pretzel rods', category: 'Dipped treats', featured: true,
-    photo: '', art: 'pretzel', tint: 'sky',
-    text: 'Pretzel rods dipped in chocolate and decorated in your colors.',
-    contains: 'Wheat, milk, soy',
-    sizes: [{ id: 'dozen', name: 'Dozen', price: 22 }, { id: 'two', name: 'Two dozen', price: 40 }],
-    choices: [{ id: 'style', name: 'Decoration', options: [
-      { id: 'drizzle', name: 'Classic drizzle' },
-      { id: 'sprinkles', name: 'Drizzle and sprinkles', add: 6 },
-      { id: 'theme', name: 'Matched to your theme', add: 15 },
-    ] }],
-    ask: { id: 'colors', label: 'What colors would you like?', required: true },
+    id: 'blueberry-danish', name: 'Blueberry danish', category: 'Danishes', deal: 'danish',
+    photo: '', art: 'danish-blueberry', tint: 'butter',
+    text: 'Flaky pastry filled with blueberries and finished with vanilla icing.',
+    contains: '',
+    sizes: [{ id: 'one', name: 'Each', price: 3.5 }],
   },
   {
-    id: 'banana-bread', name: 'Banana bread', category: 'Rolls and loaves',
-    photo: '', art: 'loaf', tint: 'butter',
-    text: 'A full loaf made with very ripe bananas and brown butter.',
-    contains: 'Wheat, milk, egg; tree nuts if chosen',
-    sizes: [{ id: 'loaf', name: 'One loaf', price: 14 }],
-    choices: [{ id: 'nuts', name: 'Nuts', options: [{ id: 'no', name: 'No nuts' }, { id: 'walnut', name: 'Walnuts', add: 2 }] }],
+    id: 'banana-cream-danish', name: 'Banana cream danish', category: 'Danishes', deal: 'danish',
+    photo: '', art: 'danish-banana', tint: 'sky',
+    text: 'Flaky pastry with banana cream filling and sliced banana.',
+    contains: '',
+    sizes: [{ id: 'one', name: 'Each', price: 3.5 }],
   },
   {
-    id: 'blueberry-muffins', name: 'Blueberry muffins', category: 'Rolls and loaves',
-    photo: '', art: 'muffin', tint: 'rose',
-    text: 'Bakery-style muffins with a crunchy sugar top.',
-    contains: 'Wheat, milk, egg',
-    sizes: [{ id: 'half', name: 'Half dozen', price: 18 }, { id: 'dozen', name: 'Dozen', price: 34 }],
+    id: 'cherry-danish', name: 'Cherry danish', category: 'Danishes', deal: 'danish',
+    photo: '', art: 'danish-cherry', tint: 'butter',
+    text: 'Flaky pastry filled with cherries and finished with vanilla icing.',
+    contains: '',
+    sizes: [{ id: 'one', name: 'Each', price: 3.5 }],
   },
   {
-    id: 'fudge-brownies', name: 'Fudge brownies', category: 'Cookies and brownies',
-    photo: '', art: 'brownie', tint: 'sky',
-    text: 'Dense, dark brownies with a crackly top.',
-    contains: 'Wheat, milk, egg, soy',
-    sizes: [{ id: 'nine', name: 'Box of 9', price: 24 }],
+    id: 'apple-danish', name: 'Apple danish', category: 'Danishes', deal: 'danish',
+    photo: '', art: 'danish-apple', tint: 'rose',
+    text: 'Flaky pastry filled with sliced apples and a little cinnamon.',
+    contains: '',
+    sizes: [{ id: 'one', name: 'Each', price: 3.5 }],
   },
   {
-    id: 'party-box', name: 'Party box', category: 'Party boxes',
-    photo: '', art: 'box', tint: 'butter',
-    text: 'Two dozen cookies, a dozen dipped pretzel rods and nine brownies, boxed to share.',
-    contains: 'Wheat, milk, egg, soy',
-    sizes: [{ id: 'box', name: 'Serves about 20', price: 88 }],
-    ask: { id: 'occasion', label: 'What is the occasion, and what colors?', required: true },
+    id: 'lemon-cupcake', name: 'Lemon cupcake', category: 'Cakes and cupcakes', featured: true,
+    photo: '', art: 'cupcake', tint: 'rose',
+    text: 'A soft lemon cupcake with a swirl of lemon frosting.',
+    contains: '',
+    sizes: [{ id: 'one', name: 'Each', price: 3 }],
+  },
+  {
+    id: 'mini-strawberry-crunch-cake', name: 'Mini strawberry crunch cake', category: 'Cakes and cupcakes', featured: true,
+    photo: '', art: 'crunch-cake', tint: 'sky',
+    text: 'A personal-size cake covered in strawberry crunch crumbs.',
+    contains: '',
+    sizes: [{ id: 'one', name: 'Each', price: 8 }],
+  },
+  {
+    id: 'banana-bread', name: 'Banana bread', category: 'Banana bread', featured: true,
+    photo: '', art: 'bread', tint: 'butter',
+    text: 'Moist banana bread, by the slice or the whole loaf.',
+    contains: '',
+    sizes: [{ id: 'slice', name: 'One slice', price: 5 }, { id: 'loaf', name: 'Whole loaf', price: 12 }],
   },
 ];
 
 // What is out on the porch this weekend. Update it as often as you like.
 export const porchMenu = [
-  { name: 'Chocolate chip cookie', price: 3 },
-  { name: 'Oatmeal sandwich cookie', price: 5 },
-  { name: 'Cinnamon roll', price: 5 },
-  { name: 'Blueberry muffin', price: 4 },
-  { name: 'Banana bread, mini loaf', price: 7 },
-  { name: 'Fudge brownie', price: 3.5, soldOut: true },
+  { name: 'Danishes, 3 for $10', price: 3.5 },
+  { name: 'Lemon cupcake', price: 3 },
+  { name: 'Mini strawberry crunch cake', price: 8 },
+  { name: 'Banana bread, slice', price: 5 },
+  { name: 'Banana bread, loaf', price: 12 },
 ];

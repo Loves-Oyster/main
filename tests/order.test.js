@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import config from '../public/js/config.js';
-import { menu } from '../public/js/menu.js';
+import { menu, categories, deals } from '../public/js/menu.js';
 import { priceCart, pickupDates, nextPorchDay, toUtc, checkCustomer } from '../public/js/order.js';
 import { onRequestPost as pickupPost } from '../functions/api/pickup.js';
 import { squareRequest, onRequestPost } from '../functions/api/checkout.js';
@@ -16,11 +16,16 @@ const pickup = { minDays: 7, maxDays: 10, days: [4, 5, 6], times: ['09:00'], clo
 
 test('menu is well formed', () => {
   assert.equal(new Set(menu.map(i => i.id)).size, menu.length, 'two items share an id');
-  for (const i of menu) { assert.match(i.id, /^[a-z0-9-]+$/); assert.ok(i.sizes.length); for (const s of i.sizes) assert.ok(s.price > 0, i.id); }
+  for (const i of menu) { assert.match(i.id, /^[a-z0-9-]+$/); assert.ok(i.sizes.length); for (const s of i.sizes) assert.ok(s.price > 0, i.id); assert.ok(categories.includes(i.category), `${i.id}: category is not in the list`); assert.ok(!i.deal || deals.some(d => d.id === i.deal), `${i.id}: unknown deal`); if (config.payments === 'square') assert.ok(i.contains, `${i.id}: add its allergens before taking payment`); }
 });
 test('prices come from the menu, not the browser', () => {
   const c = priceCart([line], m, { taxPercent: 6 });
   assert.deepEqual([c.subtotal, c.tax, c.total], [7420, 445, 7865]);
+});
+test('any 3 danishes cost $10', () => {
+  const dm = ['a', 'b'].map(id => ({ id, name: id, deal: 'd', sizes: [{ id: 'one', name: 'Each', price: 3.5 }] })), dd = [{ id: 'd', name: '3 for $10', qty: 3, price: 10 }];
+  const total = (a, b) => priceCart([['a', a], ['b', b]].filter(x => x[1]).map(([id, qty]) => ({ id, size: 'one', qty })), dm, {}, dd).total;
+  assert.deepEqual([total(1, 0), total(1, 1), total(2, 1), total(3, 1), total(3, 3), total(5, 2)], [350, 700, 1000, 1350, 2000, 2350]);
 });
 test('bad carts are refused', () => {
   for (const bad of [[], [{ ...line, qty: -1 }], [{ ...line, qty: 1.5 }], [{ ...line, size: 'x' }], [{ ...line, answer: ' ' }], [{ ...line, choices: {} }], [{ id: 'gone', size: 'd', qty: 1 }], [null]])
@@ -53,6 +58,9 @@ test('Square request has the right shape', () => {
   assert.equal(r.order.location_id, 'LOC');
   assert.equal(r.order.fulfillments[0].type, 'PICKUP');
   assert.ok(Number.isInteger(r.order.line_items[0].base_price_money.amount));
+  assert.equal(r.order.discounts, undefined);
+  const d = menu.filter(i => i.deal === 'danish').slice(0, 3);
+  if (d.length === 3) assert.equal(squareRequest({ ...body(), cart: d.map(i => ({ id: i.id, size: i.sizes[0].id, qty: 1 })) }, 'https://x.com', 'LOC').order.discounts[0].amount_money.amount, 50);
   assert.equal(r.checkout_options.redirect_url, 'https://x.com/thanks.html');
 });
 test('checkout endpoint', async t => {

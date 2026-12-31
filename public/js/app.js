@@ -1,7 +1,7 @@
 import config from './config.js';
-import { menu, categories, porchMenu } from './menu.js';
+import { menu, categories, porchMenu, deals } from './menu.js';
 import { art, porch } from './art.js';
-import { money, priceLine, priceCart, pickupDates, nextPorchDay, longDate, clock, checkCustomer, OrderError } from './order.js';
+import { money, priceLine, priceCart, dealSavings, pickupDates, nextPorchDay, longDate, clock, checkCustomer, OrderError } from './order.js';
 
 const $ = s => document.querySelector(s);
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -16,12 +16,13 @@ const say = t => { $('#status').textContent = t; };
 const tel = config.phone.replace(/[^\d+]/g, '');
 const usd = d => money(Math.round(d * 100)).replace('.00', '');
 const pic = i => `<div class="pic ${h(i.tint)}">${i.photo ? `<img src="${h(i.photo)}" alt="${h(i.name)}" loading="lazy">` : art(i.art, h(i.name.toLowerCase()))}</div>`;
-const priceText = i => { const p = i.sizes.map(s => s.price), lo = Math.min(...p), hi = Math.max(...p); return usd(lo) + (hi > lo ? ` to ${usd(hi)}` : ''); };
+const priceText = i => { const p = i.sizes.map(s => s.price), lo = Math.min(...p), hi = Math.max(...p); return usd(lo) + (hi > lo ? ` to ${usd(hi)}` : i.sizes.length > 1 ? '' : ' each'); };
+const dealNote = i => deals.find(d => d.id === i.deal)?.note || '';
 const card = i => `<li class="item">${pic(i)}<h3><a href="#item-${h(i.id)}">${h(i.name)}</a></h3><p class="price">${i.soldOut ? '<span class="gone">Sold out</span>' : priceText(i)}</p></li>`;
 
 function frame() {
   document.title = `${config.name}, ${config.kind[0].toLowerCase()}${config.kind.slice(1)}`;
-  $('#notice').innerHTML = config.preview ? '<div class="notice"><p class="wrap">Preview: the menu, prices, hours, contact details and policies are samples.</p></div>' : '';
+  $('#notice').innerHTML = config.preview ? '<div class="notice"><p class="wrap">Preview: the hours, contact details and policies are samples.</p></div>' : '';
   $('#header').innerHTML = `<div class="wrap bar"><a class="logo" href="#home">${h(config.name)}<small>${h(config.kind)}</small></a>
     <nav aria-label="Main"><a href="#menu">Menu</a><a href="#porch">The porch</a><a href="#about">About</a><a href="#questions">Questions</a></nav>
     <a class="cart" href="#cart">Cart <b id="count">0</b></a></div>`;
@@ -43,10 +44,10 @@ function home() {
     ${p.payLink ? `<a class="btn" href="${h(p.payLink)}">Pay for porch treats</a>` : ''}</div>
     <div class="slate"><h3>On the porch this weekend</h3><ul>${porchMenu.map(i => `<li${i.soldOut ? ' class="out"' : ''}><span>${h(i.name)}</span><span>${i.soldOut ? 'Sold out' : money(i.price * 100)}</span></li>`).join('')}</ul></div></div></section>
   <section class="band"><div class="wrap"><h2>How ordering works</h2><ol class="steps">
-    <li><h3>Choose your treats</h3><p>Pick a size, and tell us your colors for decorated items.</p></li>
+    <li><h3>Choose your treats</h3><p>Pick your flavors and how many you want. ${h(deals.map(d => d.note + '.').join(' '))}</p></li>
     <li><h3>See your ready date</h3><p>We bake to order. Your treats are ready in ${config.pickup.minDays} to ${config.pickup.maxDays} days.</p></li>
     <li><h3>Come to the porch</h3><p>We send the full address after you order. Your box will have your name on it.</p></li></ol></div></section>
-  <section class="band about" id="about"><div class="wrap"><div class="pic">${a.photo ? `<img src="${h(a.photo)}" alt="${h(a.photoAlt)}" loading="lazy">` : art('muffin', 'blueberry muffins')}</div><div><h2>${h(a.heading)}</h2>${a.text.map(t => `<p>${h(t)}</p>`).join('')}</div></div></section>
+  <section class="band about" id="about"><div class="wrap"><div class="pic">${a.photo ? `<img src="${h(a.photo)}" alt="${h(a.photoAlt)}" loading="lazy">` : art('danish-cherry', 'cherry danishes')}</div><div><h2>${h(a.heading)}</h2>${a.text.map(t => `<p>${h(t)}</p>`).join('')}</div></div></section>
   ${config.reviews.length ? `<section class="band"><div class="wrap"><h2>What neighbors say</h2><div class="quotes">${config.reviews.map(r => `<figure><blockquote>${h(r.quote)}</blockquote><figcaption>${h(r.name)}</figcaption></figure>`).join('')}</div></div></section>` : ''}
   <section class="band faq" id="questions"><div class="wrap"><div><h2>Questions</h2><p style="margin-top:16px">Something else? Text us at <a href="sms:${h(tel)}">${h(config.phone)}</a>.</p></div><div>${config.faq.map(([q, t]) => `<details><summary>${h(q)}</summary><p>${h(t)}</p></details>`).join('')}</div></div></section>`;
 }
@@ -63,13 +64,13 @@ function itemPage(id) {
   if (!i) { main.innerHTML = '<div class="wrap page narrow"><h1 tabindex="-1">That treat is not on the menu</h1><p><a class="btn" href="#menu">See the menu</a></p></div>'; return; }
   const radios = (name, label, list, price) => `<fieldset><legend>${h(label)}</legend><div class="opts">${list.map((o, n) => `<label class="opt"><input type="radio" name="${h(name)}" value="${h(o.id)}"${n ? '' : ' checked'}><span>${h(o.name)}</span><span>${price(o)}</span></label>`).join('')}</div></fieldset>`;
   main.innerHTML = `<div class="wrap page"><a class="crumb" href="#menu">Back to the menu</a><div class="product">${pic(i)}<form id="item" data-id="${h(i.id)}" novalidate>
-    <h1 tabindex="-1">${h(i.name)}</h1><p class="price">${priceText(i)}</p><p>${h(i.text)}</p>${i.soldOut ? '' : ready()}
-    ${radios('size', 'Size', i.sizes, s => usd(s.price))}
+    <h1 tabindex="-1">${h(i.name)}</h1><p class="price">${priceText(i)}</p><p>${h(i.text)}</p>${dealNote(i) ? `<p class="deal">${h(dealNote(i))}</p>` : ''}${i.soldOut ? '' : ready()}
+    ${i.sizes.length > 1 ? radios('size', 'Size', i.sizes, s => usd(s.price)) : `<input type="hidden" name="size" value="${h(i.sizes[0].id)}">`}
     ${(i.choices || []).map(c => radios('c-' + c.id, c.name, c.options, o => o.add ? '+' + usd(o.add) : '')).join('')}
     ${i.ask ? `<div class="field"><label class="label" for="answer">${h(i.ask.label)}${i.ask.required ? '' : ' (optional)'}</label><input id="answer" maxlength="200" autocomplete="off"></div>` : ''}
     <p class="err" role="alert"></p>
     <div class="buy">${i.soldOut ? '<button class="btn" disabled>Sold out</button>' : `<div class="qty"><button type="button" data-step="-1" aria-label="One fewer">−</button><output id="n">1</output><button type="button" data-step="1" aria-label="One more">+</button></div><button class="btn" id="add"></button>`}</div>
-    <p class="contains"><b>Contains:</b> ${h(i.contains)}. Our kitchen also handles peanuts, tree nuts and sesame.</p><p class="legal">${h(config.homeKitchen)}</p></form></div></div>`;
+    <p class="contains">${i.contains ? `<b>Contains:</b> ${h(i.contains)}.` : `<b>Allergies?</b> Text us at ${h(config.phone)} before you order. We are still adding the allergen list for this item.`} Our kitchen also handles peanuts, tree nuts and sesame.</p><p class="legal">${h(config.homeKitchen)}</p></form></div></div>`;
   refreshItem();
 }
 // The ready date shown before ordering. The cart lets customers move it within the window.
@@ -83,7 +84,8 @@ function readItem() {
 function refreshItem() {
   if (!$('#add')) return;
   const l = readItem();
-  $('#add').textContent = `Add to cart, ${money(priceLine({ ...l, answer: l.answer || '-' }, menu).total)}`;
+  const p = priceLine({ ...l, answer: l.answer || '-' }, menu), off = dealSavings([p], deals).reduce((n, s) => n + s.amount, 0);
+  $('#add').textContent = `Add to cart, ${money(p.total - off)}`;
 }
 
 function cartPage() {
@@ -110,15 +112,15 @@ function cartLines() {
       <div class="acts"><div class="qty"><button type="button" data-line="${n}" data-by="-1" aria-label="One fewer ${h(i.name)}">−</button><output>${l.qty}</output><button type="button" data-line="${n}" data-by="1" aria-label="One more ${h(i.name)}">+</button></div><button type="button" class="link" data-remove="${n}">Remove<span class="sr"> ${h(i.name)}</span></button></div></div><span class="sum">${p ? money(p.total) : ''}</span></li>`;
   }).join('');
   try {
-    const c = priceCart(cart, menu, config);
-    $('#sums').innerHTML = `<div><dt>Subtotal</dt><dd>${money(c.subtotal)}</dd></div>${config.taxPercent ? `<div><dt>Sales tax</dt><dd>${money(c.tax)}</dd></div>` : ''}<div class="big"><dt>Total</dt><dd>${money(c.total)}</dd></div>`;
+    const c = priceCart(cart, menu, config, deals);
+    $('#sums').innerHTML = `<div><dt>Subtotal</dt><dd>${money(c.subtotal)}</dd></div>${c.savings.map(s => `<div class="save"><dt>${h(s.name)}</dt><dd>−${money(s.amount)}</dd></div>`).join('')}${config.taxPercent ? `<div><dt>Sales tax</dt><dd>${money(c.tax)}</dd></div>` : ''}<div class="big"><dt>Total</dt><dd>${money(c.total)}</dd></div>`;
     $('.err').textContent = '';
   } catch (e) { $('#sums').innerHTML = ''; $('.err').textContent = e.message; }
 }
 const details = () => Object.fromEntries(['name', 'phone', 'email', 'date', 'time', 'note'].map(k => [k, $('#' + k).value]));
 
 function review(c, who) {
-  const text = [`Order for ${who.name}`, `Pickup: ${longDate(who.date)}, ${clock(who.time)}`, '', ...c.items.map(i => `${i.qty} × ${i.item.name}, ${i.size}${i.details.length ? ` (${i.details.join('; ')})` : ''}: ${money(i.total)}`), '', `Total: ${money(c.total)}`, `Phone: ${who.phone}`, `Email: ${who.email}`, ...(who.note ? [`Notes: ${who.note}`] : [])].join('\n');
+  const text = [`Order for ${who.name}`, `Pickup: ${longDate(who.date)}, ${clock(who.time)}`, '', ...c.items.map(i => `${i.qty} × ${i.item.name}, ${i.size}${i.details.length ? ` (${i.details.join('; ')})` : ''}: ${money(i.total)}`), '', ...c.savings.map(s => `${s.name}: −${money(s.amount)}`), `Total: ${money(c.total)}`, `Phone: ${who.phone}`, `Email: ${who.email}`, ...(who.note ? [`Notes: ${who.note}`] : [])].join('\n');
   main.innerHTML = `<div class="wrap page narrow"><h1 tabindex="-1">One more step: send us your order</h1><p>Copy your order and text it to <a href="sms:${h(tel)}">${h(config.phone)}</a>. When we text back to confirm, we will include the pickup address.</p><pre class="receipt" id="receipt"></pre><div class="acts"><button class="btn" id="copy">Copy my order</button><a class="btn line" href="#cart" id="back">Back to cart</a></div></div>`;
   $('#receipt').textContent = text;
   scrollTo(0, 0); $('h1').focus();
@@ -128,7 +130,7 @@ let tries = null;
 async function submit() {
   const err = $('.err'), go = $('#go'); let c, who;
   err.textContent = '';
-  try { c = priceCart(cart, menu, config); who = checkCustomer(details(), config); }
+  try { c = priceCart(cart, menu, config, deals); who = checkCustomer(details(), config); }
   catch (e) { err.textContent = e instanceof OrderError ? e.message : 'Something went wrong. Refresh the page and try again.'; return; }
   if (config.payments !== 'square') return review(c, who);
   const body = { cart, customer: details() }, key = JSON.stringify(body);

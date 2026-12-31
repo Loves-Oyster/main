@@ -9,6 +9,8 @@ A plain website with no build step. Two files hold everything you will normally 
 
 Photos go in `public/images/`. Square photos at about 1200 × 1200 pixels work best. Name the photo in the item's `photo` line and it replaces the drawing.
 
+Mix-and-match deals, such as 3 danishes for $10, are in `deals` in `menu.js`.
+
 ## See it on your computer
 
 Install Node.js, then run `npm run dev` in this folder. Opening `index.html` by double-clicking will not work.
@@ -20,7 +22,7 @@ Keep the code in GitHub and let Cloudflare Pages serve it. GitHub's rules do not
 
 1. Push this folder to a GitHub repository. It can be private.
 2. In Cloudflare, create a Pages project connected to that repository.
-3. Leave the build command empty. Set the build output directory to `public`.
+3. Set the build command to `npm test`, so a broken menu never replaces the working site. Set the build output directory to `public`.
 4. Add your domain under the project's custom domains.
 
 Every push to GitHub then updates the site.
@@ -50,12 +52,12 @@ The payment step is `functions/api/checkout.js`. It looks up every price in `men
 ## Before launch
 
 - [ ] Replace the phone, email, hours, policies and story in `config.js`
-- [ ] Replace the menu, prices and allergens in `menu.js`
+- [ ] Fill in every item's `contains` line in `menu.js` from your recipes. `npm test` fails if any are blank once payments are on
 - [ ] Update the page title and description in `public/index.html`
 - [ ] Complete an accredited Texas food handler course
 - [ ] Register with DSHS if you sell anything that needs refrigeration, or want an ID number on labels in place of your home address
 - [ ] Label every item: bakery name, address or ID number, product name, allergens, and the home-kitchen statement in `config.js`
-- [ ] Check every item's `contains` line. Texas requires label information on the website before payment
+- [ ] Read each product page once more. Texas requires label information on the website before payment
 - [ ] Confirm sales tax with the Texas Comptroller. `taxPercent` is 0
 - [ ] Set `preview: false`
 

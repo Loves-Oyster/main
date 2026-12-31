@@ -27,13 +27,23 @@ export function priceLine(line, menu) {
   return { item, size: size.name, qty, unit, total: unit * qty, details };
 }
 
-export function priceCart(lines, menu, config) {
+// Takes the deal price off each full set, such as every 3 danishes.
+export function dealSavings(items, deals = []) {
+  return deals.map(d => {
+    const units = items.filter(i => i.item.deal === d.id).flatMap(i => Array(i.qty).fill(i.unit)).sort((a, b) => b - a);
+    const sets = Math.floor(units.length / d.qty);
+    return { id: d.id, name: d.name, amount: units.slice(0, sets * d.qty).reduce((n, u) => n + u, 0) - sets * cents(d.price) };
+  }).filter(d => d.amount > 0);
+}
+
+export function priceCart(lines, menu, config, deals) {
   if (!Array.isArray(lines) || !lines.length) fail('Your cart is empty.');
   if (lines.length > 30) fail('That is a big order! Text us and we will set it up with you.');
   const items = lines.map(l => priceLine(l, menu));
   const subtotal = items.reduce((n, i) => n + i.total, 0);
-  const tax = Math.round(subtotal * (config.taxPercent || 0) / 100);
-  return { items, subtotal, tax, total: subtotal + tax };
+  const savings = dealSavings(items, deals), net = subtotal - savings.reduce((n, s) => n + s.amount, 0);
+  const tax = Math.round(net * (config.taxPercent || 0) / 100);
+  return { items, subtotal, savings, tax, total: net + tax };
 }
 
 // Dates are plain 'YYYY-MM-DD' strings in the bakery's own time zone.
