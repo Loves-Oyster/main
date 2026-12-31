@@ -43,7 +43,7 @@ function home() {
   <section class="band"><div class="wrap"><div class="head"><h2>Made to order</h2><a href="#menu">See all ${menu.length} treats</a></div><ul class="grid">${menu.filter(i => i.featured).slice(0, 4).map(card).join('')}</ul></div></section>
   <section class="band porch" id="porch"><div class="wrap"><div><h2>${next?.open ? 'The porch is open' : 'Next time the porch is open'}</h2>
     <p class="when">${next ? longDate(next.date).replace(/, \d{4}$/, '') : 'Back soon'}</p><p class="hours">${clock(p.open)} to ${clock(p.close)}, or until sold out</p><p>${h(config.city)}. ${h(p.findUs)}</p><p>${h(p.payNote)}</p>
-    ${p.payLink || cashAppLink(config.cashApp) ? `<a class="btn" href="${h(p.payLink || cashAppLink(config.cashApp))}" target="_blank" rel="noopener">Pay for porch treats${p.payLink ? '' : ' with Cash App'}</a>` : ''}</div>
+    ${p.payLink || cashAppLink(config.cashApp) ? scanLink({ href: p.payLink || cashAppLink(config.cashApp), label: `Pay for porch treats${p.payLink ? '' : ' with Cash App'}`, title: 'Scan to pay', note: `Point your phone’s camera at the code, then enter the total for the treats you took.` }) : ''}</div>
     <div class="slate"><h3>On the porch this weekend</h3><ul>${porchMenu.map(i => `<li${i.soldOut ? ' class="out"' : ''}><span>${h(i.name)}</span><span>${i.soldOut ? 'Sold out' : money(i.price * 100)}</span></li>`).join('')}</ul></div></div></section>
   <section class="band"><div class="wrap"><h2>How ordering works</h2><ol class="steps">
     <li><h3>Choose your treats</h3><p>Pick your flavors and how many you want. ${h(deals.map(d => d.note + '.').join(' '))}${config.minOrder ? ` Orders start at ${usd(config.minOrder)}.` : ''}</p></li>
@@ -102,7 +102,7 @@ function cartPage() {
     <h2 style="margin-top:44px">Your details</h2>${input('name', 'Name', 'text', 'name')}<div class="two">${input('phone', 'Phone', 'tel', 'tel')}${input('email', 'Email', 'email', 'email')}</div>
     <div class="field"><label class="label" for="note">Allergies or notes (optional)</label><textarea id="note" maxlength="300">${h(d.note)}</textarea></div></div>
     <aside class="total" aria-label="Order total"><h2>Total</h2><dl id="sums"></dl><p id="min" role="status"></p><p class="err" role="alert"></p><button class="btn" id="go">${live ? 'Continue to payment' : 'Review my order'}</button>
-    <p>${live ? 'You will pay on Square’s secure page. We never see your card number.' : cashAppLink(config.cashApp) ? 'Next, text us your order and pay with Cash App.' : 'Online payment is not on yet. Next, copy your order and text it to us. You pay at pickup.'}</p><p class="legal">${h(config.homeKitchen)}</p></aside></form></div>`;
+    <p>${live ? 'You will pay on Square’s secure page. We never see your card number.' : cashAppLink(config.cashApp) ? 'Next, text us your order and pay with Cash App.' : 'Online payment is not on yet. Next, text us your order. You pay at pickup.'}</p><p class="legal">${h(config.homeKitchen)}</p></aside></form></div>`;
   showReady(); cartLines();
 }
 const showReady = () => { $('#ready').innerHTML = ready($('#date').value, $('#time').value); };
@@ -128,17 +128,46 @@ const details = () => Object.fromEntries(['name', 'phone', 'email', 'date', 'tim
 function review(c, who) {
   const text = [`Order for ${who.name}`, `Pickup: ${longDate(who.date)}, ${clock(who.time)}`, '', ...c.items.map(i => `${i.qty} × ${i.item.name}, ${i.size}${i.details.length ? ` (${i.details.join('; ')})` : ''}: ${money(i.total)}`), '', ...c.savings.map(s => `${s.name}: −${money(s.amount)}`), `Total: ${money(c.total)}`, `Phone: ${who.phone}`, `Email: ${who.email}`, ...(who.note ? [`Notes: ${who.note}`] : [])].join('\n');
   const pay = cashAppLink(config.cashApp, c.total), sms = `<a href="sms:${h(tel)}">${h(config.phone)}</a>`;
-  const copy = `<button class="btn${pay ? ' line' : ''}" id="copy">Copy my order</button>`, back = '<a class="btn line" href="#cart" id="back">Back to cart</a>';
+  const send = scanLink({ href: `sms:${tel}?&body=${encodeURIComponent(text)}`, code: `SMSTO:${tel}:${text}`, label: 'Text my order', title: 'Scan to text your order', note: 'Point your phone’s camera at the code. A text to us opens with your order filled in, so all you do is press send.' });
+  const copy = `<button class="btn line" id="copy">Copy my order</button>`, back = '<a class="btn line" href="#cart" id="back">Back to cart</a>';
   main.innerHTML = `<div class="wrap page narrow">${pay
     ? `<h1 tabindex="-1">Two steps to finish your order</h1><ol class="finish">
-        <li><h2>Text us your order</h2><p>Copy it, then text it to ${sms}.</p><pre class="receipt" id="receipt"></pre>${copy}</li>
-        <li><h2>Pay ${money(c.total)} with Cash App</h2><p>In the note, put <b>${h(who.name)}, pickup ${longDate(who.date).replace(/^\w+, |, \d{4}$/g, '')}</b> so we can match your payment. Check that the name on Cash App is ours before you send.</p>
-        <a class="btn" id="pay" href="${h(pay)}" target="_blank" rel="noopener">Pay ${money(c.total)} with Cash App</a></li></ol>
+        <li><h2>Text us your order</h2><p>It goes to ${sms}.</p><pre class="receipt" id="receipt"></pre><div class="acts">${send}${copy}</div></li>
+        <li><h2>Pay ${money(c.total)} with Cash App</h2><p>In the note, put <b>${h(who.name)}, pickup ${shortDay(who.date)}</b> so we can match your payment. Check that the name on Cash App is ours before you send.</p>
+        ${scanLink({ id: 'pay', href: pay, label: `Pay ${money(c.total)} with Cash App`, title: 'Scan to pay', amount: money(c.total), note: `Use Cash App or your phone’s camera. In the note, put “${who.name}, pickup ${shortDay(who.date)}”.` })}</li></ol>
         <p>Your order is confirmed when we text you back with the pickup address. No Cash App? Tell us in your text and we will find another way.</p>${back}`
-    : `<h1 tabindex="-1">One more step: send us your order</h1><p>Copy your order and text it to ${sms}. When we text back to confirm, we will include the pickup address.</p><pre class="receipt" id="receipt"></pre><div class="acts">${copy}${back}</div>`}</div>`;
+    : `<h1 tabindex="-1">One more step: send us your order</h1><p>Text your order to ${sms}. When we text back to confirm, we will include the pickup address.</p><pre class="receipt" id="receipt"></pre><div class="acts">${send}${copy}${back}</div>`}</div>`;
   $('#receipt').textContent = text;
   scrollTo({ top: 0, behavior: 'instant' }); $('h1').focus({ preventScroll: true });
 }
+
+const shortDay = d => longDate(d).replace(/^\w+, |, \d{4}$/g, '');
+
+// A button that opens the app on a phone, and shows a code to scan on a computer.
+function scanLink({ id, href, code = href, label, title, amount = '', note }) {
+  return `<a class="btn"${id ? ` id="${id}"` : ''} href="${h(href)}" target="_blank" rel="noopener" data-scan="${h(code)}" data-title="${h(title)}" data-amount="${h(amount)}" data-note="${h(note)}">${h(label)}</a>`;
+}
+async function scan(link) {
+  const d = link.dataset, box = $('#scan');
+  try {
+    const { default: qr } = await import('./qr.js');
+    const code = qr(0, 'M');
+    qr.stringToBytes = s => [...new TextEncoder().encode(s)];
+    code.addData(d.scan); code.make();
+    if (code.getModuleCount() > 101) throw new Error('too dense to scan');
+    const n = code.getModuleCount(); let path = '';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (code.isDark(y, x)) path += `M${x} ${y}h1v1h-1z`;
+    box.innerHTML = `<button class="shut" aria-label="Close">×</button><div class="code"><svg viewBox="-4 -4 ${n + 8} ${n + 8}" role="img" aria-label="${h(d.title)}" shape-rendering="crispEdges"><path d="${path}"/></svg></div>
+      <div class="how"><p>${h(config.name)}</p><h2 id="scan-title">${h(d.title)}</h2>${d.amount ? `<p class="amount">${h(d.amount)}</p>` : ''}<p>${h(d.note)}</p><a href="${h(link.href)}" target="_blank" rel="noopener">Open on this device instead</a></div>`;
+    box.showModal();
+  } catch { location.href = link.href; }   // no code possible, so just open the link
+}
+$('#scan').addEventListener('click', e => { if (e.target.id === 'scan' || e.target.closest('.shut')) $('#scan').close(); });
+document.addEventListener('click', e => {
+  const link = e.target.closest('a[data-scan]');
+  if (!link || e.metaKey || e.ctrlKey || !matchMedia('(min-width:700px) and (hover:hover)').matches) return;
+  e.preventDefault(); scan(link);
+});
 
 let tries = null;
 async function submit() {

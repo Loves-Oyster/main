@@ -32,7 +32,7 @@ Every push to GitHub then updates the site.
 1. Open a Cash App **Business** account. Cash App's terms keep personal accounts for non-business payments.
 2. Fill in the `contains` line for every item in `menu.js`. Texas requires allergens on the site before you take payment.
 3. Put your $Cashtag in `cashApp` in `config.js`, and your real phone number in `phone`.
-4. Place a test order and check that Cash App opens **your** account with the right amount.
+4. Place a test order. Scan both codes with a real phone, and check that Cash App opens **your** account with the right amount.
 
 Payments are matched by hand: compare the amount in Cash App with the order text, then text the customer the address. Never confirm from a customer's screenshot. When you switch `payments` to `'square'`, checkout moves to Square, which can also take Cash App Pay.
 
