@@ -1,0 +1,66 @@
+# Love's Oyster website
+
+A plain website with no build step. Two files hold everything you will normally change:
+
+| File | What is in it |
+|---|---|
+| `public/js/config.js` | Name, city, hours, ready window, pickup days, story, questions, reviews, payment switch |
+| `public/js/menu.js` | Menu, prices, options, and what is on the porch this weekend |
+
+Photos go in `public/images/`. Square photos at about 1200 × 1200 pixels work best. Name the photo in the item's `photo` line and it replaces the drawing.
+
+## See it on your computer
+
+Install Node.js, then run `npm run dev` in this folder. Opening `index.html` by double-clicking will not work.
+Run `npm test` after editing the menu. It catches duplicate ids and missing prices.
+
+## Put it online
+
+Keep the code in GitHub and let Cloudflare Pages serve it. GitHub's rules do not allow online stores on GitHub Pages, and GitHub Pages cannot run the payment step.
+
+1. Push this folder to a GitHub repository. It can be private.
+2. In Cloudflare, create a Pages project connected to that repository.
+3. Leave the build command empty. Set the build output directory to `public`.
+4. Add your domain under the project's custom domains.
+
+Every push to GitHub then updates the site.
+
+## Turn on Square payments
+
+Until you do this, customers copy their order, text it to you and pay at pickup.
+
+1. Create a Square account, then an application at developer.squareup.com.
+2. Copy `.dev.vars.example` to `.dev.vars` and fill in your **sandbox** token and location id. Never commit this file.
+3. Set `payments: 'square'` in `config.js`, run `npm run dev`, and place an order with one of Square's sandbox test cards.
+4. Check the order in the sandbox dashboard: items, pickup date and time, customer, tax and tip.
+5. In Cloudflare, under the Pages project's variables and secrets, add `SQUARE_ACCESS_TOKEN` (as a secret), `SQUARE_LOCATION_ID`, `SQUARE_ENV` set to `production`, and `PICKUP_ADDRESS` (as a secret), using your production values.
+6. Push, place one small real order, and refund it.
+
+### Keeping your street address private
+
+The site shows only the city. After Square confirms payment, the thank-you page looks up the order and shows `PICKUP_ADDRESS`. Two things to check in Square, because its own pages can show an address too:
+
+- In your Square location settings, set the location type to **Mobile location**, and turn off "Show location" for receipts.
+- In your test order, read Square's checkout page, receipt and emails from start to finish and confirm the street address is not there.
+
+The address is shown on the thank-you page, not emailed. Customers who close the page can reopen `/thanks.html` on the same device, or text you.
+
+The payment step is `functions/api/checkout.js`. It looks up every price in `menu.js` itself, so customers cannot change what they are charged. Card details are entered on Square's page.
+
+## Before launch
+
+- [ ] Replace the phone, email, hours, policies and story in `config.js`
+- [ ] Replace the menu, prices and allergens in `menu.js`
+- [ ] Update the page title and description in `public/index.html`
+- [ ] Complete an accredited Texas food handler course
+- [ ] Register with DSHS if you sell anything that needs refrigeration, or want an ID number on labels in place of your home address
+- [ ] Label every item: bakery name, address or ID number, product name, allergens, and the home-kitchen statement in `config.js`
+- [ ] Check every item's `contains` line. Texas requires label information on the website before payment
+- [ ] Confirm sales tax with the Texas Comptroller. `taxPercent` is 0
+- [ ] Set `preview: false`
+
+## What it does not do yet
+
+- It does not limit how many orders you take per day. Block a full day by adding it to `pickup.closed`.
+- It does not count porch stock. Mark items `soldOut` in `menu.js`.
+- Orders appear in Square, not on this site. Turn on order notifications in Square.

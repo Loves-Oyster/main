@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Order received</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="wrap page narrow">
+  <h1>Thank you for your order</h1>
+  <p>Square emails your receipt once the payment goes through. Bring your name and phone number to pickup.</p>
+  <div id="where" aria-live="polite"><p>Getting your pickup address…</p></div>
+  <p id="help"></p>
+  <p><a class="btn" href="index.html">Back to the bakery</a></p>
+</main>
+<script type="module">
+import config from './js/config.js';
+try { localStorage.removeItem('porch-cart'); sessionStorage.removeItem('porch-checkout'); } catch {}
+let orderId = ''; try { orderId = localStorage.getItem('porch-order') || ''; } catch {}
+const where = document.getElementById('where');
+const line = (label, text) => { const p = document.createElement('p'), b = document.createElement('b'); b.textContent = label; p.append(b, document.createElement('br'), text); return p; };
+async function find() {
+  // Square can take a few seconds to mark an order paid, so ask more than once.
+  for (let i = 0; orderId && i < 6; i++) {
+    try {
+      const r = await fetch('/api/pickup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ orderId }) });
+      const d = await r.json();
+      if (d.address) { where.className = 'ready'; where.replaceChildren(line('Pick up at', d.address), ...(d.ready ? [line('Ready on', d.ready)] : []), 'Take a screenshot, or come back to this page on this device.'); return; }
+      if (!d.pending) break;
+    } catch { break; }
+    await new Promise(r => setTimeout(r, 2500));
+  }
+  where.textContent = `Text us at ${config.phone} with your name and we will send your pickup address.`;
+}
+find();
+document.getElementById('help').textContent = `No receipt after a few minutes? Text us at ${config.phone}.`;
+</script>
+</body>
+</html>
