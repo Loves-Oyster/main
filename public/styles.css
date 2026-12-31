@@ -55,8 +55,8 @@ p{margin:0 0 1em;max-width:62ch}a{color:inherit}img,svg{display:block;max-width:
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px clamp(24px,5vw,72px);list-style:none;margin:36px 0 0;padding:0;counter-reset:s}
 .steps li{counter-increment:s;display:grid;grid-template-columns:auto 1fr;gap:2px 18px;align-content:start;grid-template-rows:auto 1fr}.steps li::before{content:counter(s);font:400 54px/.95 var(--display);color:var(--cherry);grid-row:span 2}.steps p{margin:0;color:var(--soft)}
 
-.about{background:var(--pale)}.about .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(32px,6vw,88px);align-items:center}
-.about .pic{aspect-ratio:5/4;margin:0;background:var(--rose)}.about h2{margin-bottom:20px}.about p{font-size:19px}
+.about{background:var(--pale)}.about .wrap{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(32px,6vw,88px);align-items:center}
+.about .pic{aspect-ratio:5/4;margin:0;background:var(--rose)}.about .portrait{aspect-ratio:4/5;max-height:640px;width:100%}.about .portrait img{object-position:50% 25%}.about h2{margin-bottom:12px}.about .lead{font-family:var(--display);font-size:22px;margin-bottom:22px}.about .sign{font-family:var(--display);font-size:22px;line-height:1.35;margin:26px 0 0}#min{color:var(--ink);font-size:16px;font-weight:600;margin:0 0 14px}#min:empty{display:none}.about p{font-size:19px}
 .quotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:32px;margin-top:32px}.quotes figure{margin:0}.quotes blockquote{margin:0 0 8px;font:400 22px/1.35 var(--display)}.quotes figcaption{color:var(--soft)}
 .faq .wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:32px clamp(32px,6vw,88px)}
 details{border-top:2px solid var(--ink)}details:last-of-type{border-bottom:2px solid var(--ink)}summary{padding:17px 0;font-weight:600;font-size:19px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px}summary::-webkit-details-marker{display:none}summary::after{content:"+";font-size:26px;line-height:1}details[open] summary::after{content:"\2212"}

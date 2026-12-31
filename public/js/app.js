@@ -1,7 +1,7 @@
 import config from './config.js';
 import { menu, categories, porchMenu, deals } from './menu.js';
 import { art, porch } from './art.js';
-import { money, priceLine, priceCart, dealSavings, pickupDates, nextPorchDay, longDate, clock, checkCustomer, OrderError } from './order.js';
+import { money, priceLine, priceCart, checkMinimum, shortBy, shortText, dealSavings, pickupDates, nextPorchDay, longDate, clock, checkCustomer, OrderError } from './order.js';
 
 const $ = s => document.querySelector(s);
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -44,10 +44,11 @@ function home() {
     ${p.payLink ? `<a class="btn" href="${h(p.payLink)}">Pay for porch treats</a>` : ''}</div>
     <div class="slate"><h3>On the porch this weekend</h3><ul>${porchMenu.map(i => `<li${i.soldOut ? ' class="out"' : ''}><span>${h(i.name)}</span><span>${i.soldOut ? 'Sold out' : money(i.price * 100)}</span></li>`).join('')}</ul></div></div></section>
   <section class="band"><div class="wrap"><h2>How ordering works</h2><ol class="steps">
-    <li><h3>Choose your treats</h3><p>Pick your flavors and how many you want. ${h(deals.map(d => d.note + '.').join(' '))}</p></li>
+    <li><h3>Choose your treats</h3><p>Pick your flavors and how many you want. ${h(deals.map(d => d.note + '.').join(' '))}${config.minOrder ? ` Orders start at ${usd(config.minOrder)}.` : ''}</p></li>
     <li><h3>See your ready date</h3><p>We bake to order. Your treats are ready in ${config.pickup.minDays} to ${config.pickup.maxDays} days.</p></li>
     <li><h3>Come to the porch</h3><p>We send the full address after you order. Your box will have your name on it.</p></li></ol></div></section>
-  <section class="band about" id="about"><div class="wrap"><div class="pic">${a.photo ? `<img src="${h(a.photo)}" alt="${h(a.photoAlt)}" loading="lazy">` : art('danish-cherry', 'cherry danishes')}</div><div><h2>${h(a.heading)}</h2>${a.text.map(t => `<p>${h(t)}</p>`).join('')}</div></div></section>
+  <section class="band about" id="about"><div class="wrap"><div><h2>${h(a.heading)}</h2>${a.lead ? `<p class="lead">${h(a.lead)}</p>` : ''}${a.text.map(t => `<p>${h(t)}</p>`).join('')}${a.signoff ? `<p class="sign">${a.signoff.map(h).join('<br>')}</p>` : ''}</div>
+    <div class="pic${a.photo ? ' portrait' : ''}">${a.photo ? `<img src="${h(a.photo)}" alt="${h(a.photoAlt)}" loading="lazy">` : art('danish-cherry', 'cherry danishes')}</div></div></section>
   ${config.reviews.length ? `<section class="band"><div class="wrap"><h2>What neighbors say</h2><div class="quotes">${config.reviews.map(r => `<figure><blockquote>${h(r.quote)}</blockquote><figcaption>${h(r.name)}</figcaption></figure>`).join('')}</div></div></section>` : ''}
   <section class="band faq" id="questions"><div class="wrap"><div><h2>Questions</h2><p style="margin-top:16px">Something else? Text us at <a href="sms:${h(tel)}">${h(config.phone)}</a>.</p></div><div>${config.faq.map(([q, t]) => `<details><summary>${h(q)}</summary><p>${h(t)}</p></details>`).join('')}</div></div></section>`;
 }
@@ -98,7 +99,7 @@ function cartPage() {
     <div class="field"><label class="label" for="time">Time</label><select id="time">${config.pickup.times.map(x => `<option value="${x}"${x === d.time ? ' selected' : ''}>${clock(x)}</option>`).join('')}</select></div></div>
     <h2 style="margin-top:44px">Your details</h2>${input('name', 'Name', 'text', 'name')}<div class="two">${input('phone', 'Phone', 'tel', 'tel')}${input('email', 'Email', 'email', 'email')}</div>
     <div class="field"><label class="label" for="note">Allergies or notes (optional)</label><textarea id="note" maxlength="300">${h(d.note)}</textarea></div></div>
-    <aside class="total" aria-label="Order total"><h2>Total</h2><dl id="sums"></dl><p class="err" role="alert"></p><button class="btn" id="go">${live ? 'Continue to payment' : 'Review my order'}</button>
+    <aside class="total" aria-label="Order total"><h2>Total</h2><dl id="sums"></dl><p id="min" role="status"></p><p class="err" role="alert"></p><button class="btn" id="go">${live ? 'Continue to payment' : 'Review my order'}</button>
     <p>${live ? 'You will pay on Square’s secure page. We never see your card number.' : 'Online payment is not on yet. Next, copy your order and text it to us. You pay at pickup.'}</p><p class="legal">${h(config.homeKitchen)}</p></aside></form></div>`;
   showReady(); cartLines();
 }
@@ -115,6 +116,9 @@ function cartLines() {
     const c = priceCart(cart, menu, config, deals);
     $('#sums').innerHTML = `<div><dt>Subtotal</dt><dd>${money(c.subtotal)}</dd></div>${c.savings.map(s => `<div class="save"><dt>${h(s.name)}</dt><dd>−${money(s.amount)}</dd></div>`).join('')}${config.taxPercent ? `<div><dt>Sales tax</dt><dd>${money(c.tax)}</dd></div>` : ''}<div class="big"><dt>Total</dt><dd>${money(c.total)}</dd></div>`;
     $('.err').textContent = '';
+    const n = shortBy(c, config);
+    $('#min').innerHTML = n ? `${h(shortText(n, config))} <a href="#menu">See the menu</a>` : '';
+    $('#go').disabled = n > 0;
   } catch (e) { $('#sums').innerHTML = ''; $('.err').textContent = e.message; }
 }
 const details = () => Object.fromEntries(['name', 'phone', 'email', 'date', 'time', 'note'].map(k => [k, $('#' + k).value]));
@@ -130,7 +134,7 @@ let tries = null;
 async function submit() {
   const err = $('.err'), go = $('#go'); let c, who;
   err.textContent = '';
-  try { c = priceCart(cart, menu, config, deals); who = checkCustomer(details(), config); }
+  try { c = checkMinimum(priceCart(cart, menu, config, deals), config); who = checkCustomer(details(), config); }
   catch (e) { err.textContent = e instanceof OrderError ? e.message : 'Something went wrong. Refresh the page and try again.'; return; }
   if (config.payments !== 'square') return review(c, who);
   const body = { cart, customer: details() }, key = JSON.stringify(body);

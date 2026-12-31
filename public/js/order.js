@@ -46,6 +46,11 @@ export function priceCart(lines, menu, config, deals) {
   return { items, subtotal, savings, tax, total: net + tax };
 }
 
+// How many cents a cart is below the minimum order. 0 when it is met.
+export const shortBy = (c, config) => Math.max(0, cents(config.minOrder) - (c.total - c.tax));
+export const shortText = (n, config) => `Orders start at ${money(cents(config.minOrder)).replace('.00', '')}. Add ${money(n)} more to check out.`;
+export function checkMinimum(c, config) { const n = shortBy(c, config); if (n) fail(shortText(n, config)); return c; }
+
 // Dates are plain 'YYYY-MM-DD' strings in the bakery's own time zone.
 export const today = (tz, now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00Z') + n * 864e5).toISOString().slice(0, 10);

@@ -9,7 +9,7 @@ A plain website with no build step. Two files hold everything you will normally 
 
 Photos go in `public/images/`. Square photos at about 1200 × 1200 pixels work best. Name the photo in the item's `photo` line and it replaces the drawing.
 
-Mix-and-match deals, such as 3 danishes for $10, are in `deals` in `menu.js`.
+The minimum order is `minOrder` in `config.js`. Mix-and-match deals, such as 3 danishes for $10, are in `deals` in `menu.js`.
 
 ## See it on your computer
 

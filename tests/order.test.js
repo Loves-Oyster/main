@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import config from '../public/js/config.js';
 import { menu, categories, deals } from '../public/js/menu.js';
-import { priceCart, pickupDates, nextPorchDay, toUtc, checkCustomer } from '../public/js/order.js';
+import { priceCart, checkMinimum, pickupDates, nextPorchDay, toUtc, checkCustomer } from '../public/js/order.js';
 import { onRequestPost as pickupPost } from '../functions/api/pickup.js';
 import { squareRequest, onRequestPost } from '../functions/api/checkout.js';
 
@@ -26,6 +26,13 @@ test('any 3 danishes cost $10', () => {
   const dm = ['a', 'b'].map(id => ({ id, name: id, deal: 'd', sizes: [{ id: 'one', name: 'Each', price: 3.5 }] })), dd = [{ id: 'd', name: '3 for $10', qty: 3, price: 10 }];
   const total = (a, b) => priceCart([['a', a], ['b', b]].filter(x => x[1]).map(([id, qty]) => ({ id, size: 'one', qty })), dm, {}, dd).total;
   assert.deepEqual([total(1, 0), total(1, 1), total(2, 1), total(3, 1), total(3, 3), total(5, 2)], [350, 700, 1000, 1350, 2000, 2350]);
+});
+test('orders under the minimum are refused', () => {
+  const m1 = [{ id: 'a', name: 'A', deal: 'd', sizes: [{ id: 'one', name: 'Each', price: 3.5 }] }], dd = [{ id: 'd', name: '3 for $10', qty: 3, price: 10 }];
+  const go = qty => checkMinimum(priceCart([{ id: 'a', size: 'one', qty }], m1, {}, dd), { minOrder: 10 });
+  assert.throws(() => go(2), /Add \$3\.00 more/);
+  assert.equal(go(3).total, 1000);
+  if (config.minOrder > 0) assert.throws(() => squareRequest({ ...body(), cart: [{ id: 'lemon-cupcake', size: 'one', qty: 1 }] }, 'https://x.com', 'L'));
 });
 test('bad carts are refused', () => {
   for (const bad of [[], [{ ...line, qty: -1 }], [{ ...line, qty: 1.5 }], [{ ...line, size: 'x' }], [{ ...line, answer: ' ' }], [{ ...line, choices: {} }], [{ id: 'gone', size: 'd', qty: 1 }], [null]])
@@ -51,14 +58,14 @@ test('customer details are checked', () => {
   assert.equal(checkCustomer(customer(), config).phone, '+15550100142');
   for (const k of ['name', 'phone', 'email', 'date', 'time']) assert.throws(() => checkCustomer({ ...customer(), [k]: '' }, config));
 });
-const real = () => { const i = menu.find(i => !i.soldOut); return { id: i.id, size: i.sizes[0].id, qty: 1, answer: 'Blue', choices: Object.fromEntries((i.choices || []).map(c => [c.id, c.options[0].id])) }; };
+const real = () => { const i = menu.find(i => !i.soldOut); return { id: i.id, size: i.sizes[0].id, qty: 20, answer: 'Blue', choices: Object.fromEntries((i.choices || []).map(c => [c.id, c.options[0].id])) }; };
 const body = () => ({ cart: [real()], customer: customer(), requestId: crypto.randomUUID() });
 test('Square request has the right shape', () => {
   const r = squareRequest(body(), 'https://x.com', 'LOC');
   assert.equal(r.order.location_id, 'LOC');
   assert.equal(r.order.fulfillments[0].type, 'PICKUP');
   assert.ok(Number.isInteger(r.order.line_items[0].base_price_money.amount));
-  assert.equal(r.order.discounts, undefined);
+  assert.equal(r.order.discounts?.length || 0, priceCart([real()], menu, config, deals).savings.length);
   const d = menu.filter(i => i.deal === 'danish').slice(0, 3);
   if (d.length === 3) assert.equal(squareRequest({ ...body(), cart: d.map(i => ({ id: i.id, size: i.sizes[0].id, qty: 1 })) }, 'https://x.com', 'LOC').order.discounts[0].amount_money.amount, 50);
   assert.equal(r.checkout_options.redirect_url, 'https://x.com/thanks.html');

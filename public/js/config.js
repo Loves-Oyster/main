@@ -29,6 +29,8 @@ export default {
   // items sold without plates or utensils. Ask the Comptroller about candy.
  
   taxPercent: 0,
+  // Smallest order in dollars, after deals and before tax. 0 means no minimum.
+  minOrder: 10,
   allowTips: true,
 
   // The self-serve porch. Days: 0 = Sunday … 6 = Saturday.
@@ -54,13 +56,16 @@ export default {
   homeKitchen: 'THIS PRODUCT WAS PRODUCED IN A PRIVATE RESIDENCE THAT IS NOT SUBJECT TO GOVERNMENTAL LICENSING OR INSPECTION.',
 
   about: {
-    heading: 'Baked here, sold here',
+    heading: 'Meet Ashley',
+    lead: "The baker behind Love's Oyster.",
     text: [
-      'Everything on the porch comes out of our own kitchen. We bake in small batches, wrap each treat the same day and set it out front.',
-      'This is the spot for your story: who bakes, how it started, and the recipe everyone asks about.',
+      "Hi, I'm Ashley! I bake everything on this menu in my home kitchen in Celina, from the danishes to the banana bread.",
+      'Each order is baked just for you, then boxed with your name on it for pickup.',
+      'Thank you for supporting my small business.',
     ],
-    photo: '',            // such as 'images/about.jpg'
-    photoAlt: '',
+    signoff: ['With love,', 'Ashley'],
+    photo: 'images/ashley.jpg',
+    photoAlt: "Ashley, the baker behind Love's Oyster",
   },
 
   // Real customer reviews only. The section stays hidden until you add one.
@@ -69,6 +74,7 @@ export default {
 
   faq: [
     ['How far ahead should I order?', 'We bake to order, and orders are ready in 7 to 10 days. You will see your date before you pay.'],
+    ['Is there a minimum order?', 'Yes, online orders start at $10. That is any 3 danishes, or mix and match.'],
     ['Where do I pick up?', 'At our home in Celina, Texas. We send the full address after you place your order.'],
     ['Can I change or cancel an order?', 'Text us at least 48 hours before pickup and we will change it or refund it.'],
     ['Do you handle allergens?', 'Yes. Our kitchen uses wheat, milk, eggs, soy, peanuts, tree nuts and sesame, so we cannot promise any item is free of them.'],

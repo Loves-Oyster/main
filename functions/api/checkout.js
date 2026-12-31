@@ -3,14 +3,14 @@
 // Card details are typed on Square's page and never reach this site.
 import config from '../../public/js/config.js';
 import { menu, deals } from '../../public/js/menu.js';
-import { priceCart, checkCustomer, toUtc, OrderError } from '../../public/js/order.js';
+import { priceCart, checkMinimum, checkCustomer, toUtc, OrderError } from '../../public/js/order.js';
 
 const reply = (status, body) => new Response(JSON.stringify(body), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
 });
 
 export function squareRequest(body, origin, locationId, now) {
-  const cart = priceCart(body.cart, menu, config, deals);
+  const cart = checkMinimum(priceCart(body.cart, menu, config, deals), config);
   const who = checkCustomer(body.customer, config, now);
   if (!/^[\w-]{16,64}$/.test(body.requestId || '')) throw new OrderError('Refresh the page and try again.');
   return {
