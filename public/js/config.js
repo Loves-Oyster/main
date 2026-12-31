@@ -60,8 +60,8 @@ export default {
     heading: 'Meet Ashley',
     lead: "The baker behind Love's Oyster.",
     text: [
-      "Hi, I'm Ashley! I bake everything on this menu in my home kitchen in Celina, from the danishes to the banana bread.",
-      'Each order is baked just for you, then boxed with your name on it for pickup.',
+      "Hi, I'm Ashley! I'm the eldest grandchild in my family, and some of my favorite memories are of being in the kitchen with my great-grandmother in Illinois.",
+      'Today I bake in my own home kitchen in Celina, Texas. Every order is made just for you, then boxed with your name on it for pickup.',
       'Thank you for supporting my small business.',
     ],
     signoff: ['With love,', 'Ashley'],
