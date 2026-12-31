@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import config from '../public/js/config.js';
 import { menu, categories, deals } from '../public/js/menu.js';
-import { priceCart, checkMinimum, pickupDates, nextPorchDay, toUtc, checkCustomer } from '../public/js/order.js';
+import { countByDay, withFull, priceCart, checkMinimum, pickupDates, nextPorchDay, toUtc, checkCustomer } from '../public/js/order.js';
 import { onRequestPost as pickupPost } from '../functions/api/pickup.js';
 import { squareRequest, onRequestPost } from '../functions/api/checkout.js';
 
@@ -76,7 +76,8 @@ test('checkout endpoint', async t => {
   const env = { SQUARE_ACCESS_TOKEN: 't', SQUARE_LOCATION_ID: 'L' };
   const send = (b, origin = 'https://x.com', e = env) => onRequestPost({ env: e, request: new Request('https://x.com/api/checkout', { method: 'POST', headers: { origin }, body: typeof b === 'string' ? b : JSON.stringify(b) }) });
   const calls = [];
-  t.mock.method(globalThis, 'fetch', async (u, o) => { calls.push([u, o]); return Response.json({ payment_link: { url: 'https://sandbox.square.link/u/abc' } }); });
+  let booked = [];
+  t.mock.method(globalThis, 'fetch', async (u, o) => { if (u.endsWith('/orders/search')) return Response.json({ orders: booked }); calls.push([u, o]); return Response.json({ payment_link: { url: 'https://sandbox.square.link/u/abc' } }); });
   t.mock.method(console, 'error', () => {});
   const ok = await send(body());
   assert.equal((await ok.json()).url, 'https://sandbox.square.link/u/abc');
@@ -86,6 +87,14 @@ test('checkout endpoint', async t => {
   assert.equal((await send('null')).status, 400);
   assert.equal((await send(body(), undefined, {})).status, 503);
   assert.equal(calls.length, 1);
+  const c = customer(), pickup_at = toUtc(c.date, c.time, config.timezone), one = { fulfillments: [{ type: 'PICKUP', state: 'PROPOSED', pickup_details: { pickup_at } }] };
+  booked = Array(config.pickup.perDay - 1).fill(one);
+  assert.equal((await send(body())).status, 200, 'the last spot can be booked');
+  booked = Array(config.pickup.perDay).fill(one);
+  const no = await send(body());
+  assert.equal(no.status, 409);
+  assert.deepEqual((await no.json()).full, [c.date]);
+  assert.equal(calls.length, 2, 'no payment page for a full day');
   globalThis.fetch.mock.mockImplementation(async () => Response.json({ errors: [{ code: 'UNAUTHORIZED' }] }, { status: 401 }));
   assert.equal((await send(body())).status, 502);
 });
@@ -105,4 +114,12 @@ test('address is given only for a paid order at this bakery', async t => {
   order = paid;
   assert.equal((await ask('../locations'))[0], 400);
   assert.equal((await ask(undefined, 'https://evil.com'))[0], 403);
+});
+
+test('full days are counted in local time and skipped', () => {
+  const o = (at, state = 'PROPOSED') => ({ fulfillments: [{ type: 'PICKUP', state, pickup_details: { pickup_at: at } }] });
+  assert.deepEqual(countByDay([o('2027-01-07T04:00:00Z'), o('2027-01-06T15:00:00Z'), o('2027-01-06T15:00:00Z', 'CANCELED'), {}], tz), { '2027-01-06': 2 });
+  const c = { pickup: { minDays: 7, maxDays: 10, days: [0, 1, 2, 3, 4, 5, 6], closed: [] } };
+  assert.deepEqual(pickupDates(withFull(c, ['2027-01-06']).pickup, tz, now), ['2027-01-07', '2027-01-08', '2027-01-09']);
+  assert.deepEqual(pickupDates(withFull(c, ['2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09']).pickup, tz, now), ['2027-01-10']);
 });

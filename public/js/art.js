@@ -72,6 +72,9 @@ export const art = (kind, label) => `<svg viewBox="0 0 200 200" role="img" aria-
 
 const bow = '<path d="M0 0C-26 -22 -40 -8 -34 6S-10 12 0 0C26 -22 40 -8 34 6S10 12 0 0L-16 44L-4 38L0 6L4 38L16 44Z" fill="#b3263f"/><circle r="6" fill="#8c1a30"/>';
 const fern = '<path d="M-26 0H26L18 56H-18Z" fill="#f3c74f"/><rect x="-30" y="-6" width="60" height="12" rx="3" fill="#dba92c"/>' + [-70, -48, -26, 0, 26, 48, 70].map((a, i) => `<path d="M0 0C-16 -34 -10 -70 0 ${-88 - i % 2 * 14}C10 -70 16 -34 0 0Z" transform="rotate(${a * .85})" fill="${i % 2 ? '#3f7d58' : '#2f6446'}"/>`).join('');
+// The scalloped frame around the baker's photo.
+const edge = (w, h, r) => { const p = []; for (let x = r; x < w; x += r * 2) p.push([x, r], [x, h - r]); for (let y = r * 3; y < h - r * 2; y += r * 2) p.push([r, y], [w - r, y]); return p; };
+export const frame = () => { const dots = edge(400, 480, 20); return `<svg viewBox="0 0 400 480" aria-hidden="true"><g fill="#f7d774">${dots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="21.500"/>`).join('')}<rect x="20" y="20" width="360" height="440"/></g><g fill="#fff">${dots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5"/>`).join('')}<rect x="34" y="34" width="332" height="412" rx="6"/></g></svg><svg class="bow" viewBox="-46 -26 92 74" aria-hidden="true">${bow}</svg>`; };
 export const porch = () => `<svg viewBox="0 0 760 560" role="img" aria-label="A front porch with a red door and a white bakery cart full of danishes, cupcakes and banana bread">
 <path d="M322 0V54" stroke="#2b1a2e" stroke-width="4"/><path d="M296 84Q322 26 348 84Z" fill="#2b1a2e"/><circle cx="322" cy="92" r="15" fill="#fff3c4"/><circle cx="322" cy="92" r="56" fill="#fff3c4" opacity=".28"/>
 <g><rect x="40" y="86" width="228" height="394" fill="#fff"/><rect x="62" y="108" width="184" height="372" fill="#b3263f"/>

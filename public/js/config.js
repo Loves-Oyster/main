@@ -47,6 +47,7 @@ export default {
   pickup: {
     minDays: 7,                                // ready no sooner than this many days after ordering
     maxDays: 10,                               // and no later than this many
+    perDay: 5,                                 // most orders per pickup day. 0 means no limit
     days: [0, 1, 2, 3, 4, 5, 6],               // pickup weekdays. 0 = Sunday
     times: ['09:00', '11:00', '13:00', '16:00'], // the first one is the default
     closed: [],                                // dates off, such as ['2027-02-14']

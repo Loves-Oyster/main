@@ -65,6 +65,17 @@ export function pickupDates(p, tz, now) {
   }
   return out;
 }
+// The settings with full days treated as days off.
+export const withFull = (config, full = []) => ({ ...config, pickup: { ...config.pickup, closed: [...config.pickup.closed, ...full] } });
+export function countByDay(orders, tz) {
+  const days = {};
+  for (const o of orders) {
+    const f = o.fulfillments?.find(f => f.type === 'PICKUP' && !['CANCELED', 'FAILED'].includes(f.state));
+    const at = f?.pickup_details?.pickup_at;
+    if (at) { const d = today(tz, new Date(at)); days[d] = (days[d] || 0) + 1; }
+  }
+  return days;
+}
 export function nextPorchDay(p, tz, now = new Date()) {
   const start = today(tz, now);
   const time = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit' }).format(now);

@@ -1,7 +1,7 @@
 import config from './config.js';
 import { menu, categories, porchMenu, deals } from './menu.js';
-import { art, porch } from './art.js';
-import { money, priceLine, priceCart, checkMinimum, shortBy, shortText, dealSavings, pickupDates, nextPorchDay, longDate, clock, checkCustomer, OrderError } from './order.js';
+import { art, porch, frame as photoFrame } from './art.js';
+import { money, priceLine, priceCart, checkMinimum, shortBy, shortText, dealSavings, pickupDates, nextPorchDay, withFull, longDate, clock, checkCustomer, OrderError } from './order.js';
 
 const $ = s => document.querySelector(s);
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -12,6 +12,8 @@ const main = $('#main'), store = (s, k) => ({
 const cartStore = store(() => localStorage, 'porch-cart'), draftStore = store(() => sessionStorage, 'porch-checkout');
 const saved = cartStore.get();
 let cart = Array.isArray(saved) ? saved.filter(l => menu.some(i => i.id === l?.id)) : [];
+let full = [];   // pickup days that already have the most orders we can bake
+const openDates = () => pickupDates(withFull(config, full).pickup, config.timezone);
 const say = t => { $('#status').textContent = t; };
 const tel = config.phone.replace(/[^\d+]/g, '');
 const usd = d => money(Math.round(d * 100)).replace('.00', '');
@@ -48,7 +50,7 @@ function home() {
     <li><h3>See your ready date</h3><p>We bake to order. Your treats are ready in ${config.pickup.minDays} to ${config.pickup.maxDays} days.</p></li>
     <li><h3>Come to the porch</h3><p>We send the full address after you order. Your box will have your name on it.</p></li></ol></div></section>
   <section class="band about" id="about"><div class="wrap"><div><h2>${h(a.heading)}</h2>${a.lead ? `<p class="lead">${h(a.lead)}</p>` : ''}${a.text.map(t => `<p>${h(t)}</p>`).join('')}${a.signoff ? `<p class="sign">${a.signoff.map(h).join('<br>')}</p>` : ''}</div>
-    <div class="pic${a.photo ? ' portrait' : ''}">${a.photo ? `<img src="${h(a.photo)}" alt="${h(a.photoAlt)}" loading="lazy">` : art('danish-cherry', 'cherry danishes')}</div></div></section>
+    ${a.photo ? `<div class="framed">${photoFrame()}<img src="${h(a.photo)}" alt="${h(a.photoAlt)}" loading="lazy"></div>` : `<div class="pic">${art('danish-cherry', 'cherry danishes')}</div>`}</div></section>
   ${config.reviews.length ? `<section class="band"><div class="wrap"><h2>What neighbors say</h2><div class="quotes">${config.reviews.map(r => `<figure><blockquote>${h(r.quote)}</blockquote><figcaption>${h(r.name)}</figcaption></figure>`).join('')}</div></div></section>` : ''}
   <section class="band faq" id="questions"><div class="wrap"><div><h2>Questions</h2><p style="margin-top:16px">Something else? Text us at <a href="sms:${h(tel)}">${h(config.phone)}</a>.</p></div><div>${config.faq.map(([q, t]) => `<details><summary>${h(q)}</summary><p>${h(t)}</p></details>`).join('')}</div></div></section>`;
 }
@@ -75,7 +77,7 @@ function itemPage(id) {
   refreshItem();
 }
 // The ready date shown before ordering. The cart lets customers move it within the window.
-function ready(date = pickupDates(config.pickup, config.timezone)[0], time = config.pickup.times[0]) {
+function ready(date = openDates()[0], time = config.pickup.times[0]) {
   return date ? `<p class="ready">Please note, your order will be ready on: <b>${longDate(date)}, at ${clock(time)}.</b></p>` : '<p class="ready">We are not taking new orders right now.</p>';
 }
 function readItem() {
@@ -91,7 +93,7 @@ function refreshItem() {
 
 function cartPage() {
   if (!cart.length) { main.innerHTML = '<div class="wrap page narrow"><h1 tabindex="-1">Your cart is empty</h1><p>Pick a few treats and they will show up here.</p><p><a class="btn" href="#menu">See the menu</a></p></div>'; return; }
-  const d = draftStore.get() || {}, dates = pickupDates(config.pickup, config.timezone), live = config.payments === 'square';
+  const d = draftStore.get() || {}, dates = openDates(), live = config.payments === 'square';
   const input = (id, label, type, auto) => `<div class="field"><label class="label" for="${id}">${label}</label><input id="${id}" type="${type}" autocomplete="${auto}" value="${h(d[id])}"></div>`;
   main.innerHTML = `<div class="wrap page"><h1 tabindex="-1">Your cart</h1><div id="ready" aria-live="polite"></div><form id="checkout" class="checkout" novalidate><div><ul class="lines" id="lines"></ul>
     <h2>Pickup</h2><p>${h(config.city)}. We send the full address after you order. You can move your date within our ${config.pickup.minDays} to ${config.pickup.maxDays} day window.</p><div class="two">
@@ -134,7 +136,7 @@ let tries = null;
 async function submit() {
   const err = $('.err'), go = $('#go'); let c, who;
   err.textContent = '';
-  try { c = checkMinimum(priceCart(cart, menu, config, deals), config); who = checkCustomer(details(), config); }
+  try { c = checkMinimum(priceCart(cart, menu, config, deals), config); who = checkCustomer(details(), withFull(config, full)); }
   catch (e) { err.textContent = e instanceof OrderError ? e.message : 'Something went wrong. Refresh the page and try again.'; return; }
   if (config.payments !== 'square') return review(c, who);
   const body = { cart, customer: details() }, key = JSON.stringify(body);
@@ -144,6 +146,7 @@ async function submit() {
     const r = await fetch('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, requestId: tries.id }) });
     const d = await r.json();
     if (d.url) { try { localStorage.setItem('porch-order', d.orderId || ''); } catch {} location.href = d.url; return; }
+    if (d.full) { full = d.full; cartPage(); draftStore.set(details()); $('.err').textContent = d.error; return; }
     err.textContent = d.error;
   } catch { err.textContent = `The payment page did not open. You have not been charged. Try again, or text us at ${config.phone}.`; }
   go.disabled = false; go.textContent = 'Continue to payment';
@@ -183,3 +186,8 @@ function show() {
 addEventListener('hashchange', show);
 addEventListener('storage', e => { if (e.key === 'porch-cart') { cart = cartStore.get() || []; save(); if (location.hash === '#cart') cartPage(); } });
 frame(); save(); show();
+if (config.payments === 'square' && config.pickup.perDay) fetch('/api/dates').then(r => r.json()).then(d => {
+  if (!d.full?.length) return;
+  full = d.full;
+  if ($('#checkout')) cartPage(); else if ($('#item .ready')) $('#item .ready').outerHTML = ready();
+}).catch(() => {});

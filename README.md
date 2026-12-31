@@ -59,10 +59,12 @@ The payment step is `functions/api/checkout.js`. It looks up every price in `men
 - [ ] Label every item: bakery name, address or ID number, product name, allergens, and the home-kitchen statement in `config.js`
 - [ ] Read each product page once more. Texas requires label information on the website before payment
 - [ ] Confirm sales tax with the Texas Comptroller. `taxPercent` is 0
+- [ ] In the Square sandbox, fill a day to its limit and check that the site stops offering it
 - [ ] Set `preview: false`
 
 ## What it does not do yet
 
-- It does not limit how many orders you take per day. Block a full day by adding it to `pickup.closed`.
+- The daily limit (`pickup.perDay`) counts paid orders in Square, so it starts working when Square payments are on. Until then, block a full day by adding it to `pickup.closed`.
+- Two people paying for the last spot at the same moment can put you one over the limit.
 - It does not count porch stock. Mark items `soldOut` in `menu.js`.
 - Orders appear in Square, not on this site. Turn on order notifications in Square.

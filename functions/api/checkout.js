@@ -3,15 +3,16 @@
 // Card details are typed on Square's page and never reach this site.
 import config from '../../public/js/config.js';
 import { menu, deals } from '../../public/js/menu.js';
-import { priceCart, checkMinimum, checkCustomer, toUtc, OrderError } from '../../public/js/order.js';
+import { priceCart, checkMinimum, checkCustomer, pickupDates, withFull, toUtc, OrderError } from '../../public/js/order.js';
+import { fullDays, squareHost, squareHeaders } from '../../lib/square.js';
 
 const reply = (status, body) => new Response(JSON.stringify(body), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
 });
 
-export function squareRequest(body, origin, locationId, now) {
+export function squareRequest(body, origin, locationId, now, full) {
   const cart = checkMinimum(priceCart(body.cart, menu, config, deals), config);
-  const who = checkCustomer(body.customer, config, now);
+  const who = checkCustomer(body.customer, withFull(config, full), now);
   if (!/^[\w-]{16,64}$/.test(body.requestId || '')) throw new OrderError('Refresh the page and try again.');
   return {
     idempotency_key: body.requestId,
@@ -53,20 +54,25 @@ export async function onRequestPost({ request, env }) {
   if (config.payments !== 'square' || !env.SQUARE_ACCESS_TOKEN || !env.SQUARE_LOCATION_ID)
     return reply(503, { error: 'Online payment is not set up yet. Text us your order instead.' });
 
+  const text = await request.text();
+  if (text.length > 20000) return reply(413, { error: 'That order is too large to send. Text us instead.' });
   let payload;
   try {
-    const text = await request.text();
-    if (text.length > 20000) return reply(413, { error: 'That order is too large to send. Text us instead.' });
-    payload = squareRequest(JSON.parse(text), origin, env.SQUARE_LOCATION_ID);
+    const body = JSON.parse(text);
+    payload = squareRequest(body, origin, env.SQUARE_LOCATION_ID);   // check the order before asking Square anything
+    let full;
+    try { full = await fullDays(env, config); }
+    catch (e) { console.error(e.message); return reply(502, { error: 'We could not check that pickup day. You have not been charged. Try again, or text us your order.' }); }
+    if (!pickupDates(withFull(config, full).pickup, config.timezone).includes(body.customer.date))
+      return reply(409, { error: 'That day just filled up. We moved you to the next open day. Check it, then continue.', full });
   } catch (e) {
     return reply(400, { error: e instanceof OrderError ? e.message : 'We could not read that order. Refresh the page and try again.' });
   }
 
-  const host = env.SQUARE_ENV === 'production' ? 'connect.squareup.com' : 'connect.squareupsandbox.com';
   try {
-    const res = await fetch(`https://${host}/v2/online-checkout/payment-links`, {
+    const res = await fetch(`https://${squareHost(env)}/v2/online-checkout/payment-links`, {
       method: 'POST',
-      headers: { authorization: `Bearer ${env.SQUARE_ACCESS_TOKEN}`, 'content-type': 'application/json', 'square-version': '2026-12-16' },
+      headers: squareHeaders(env),
       body: JSON.stringify(payload),
     });
     const data = await res.json();
